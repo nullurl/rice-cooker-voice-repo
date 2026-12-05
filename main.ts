@@ -6,8 +6,7 @@
 // deterministic: the same line, byte for byte, on every run.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 const LINE =
   "Nine years I have watched you rinse one cup, cook three, and peek under the lid mid-steam. The rice was never the problem.";
@@ -19,14 +18,13 @@ function main(): void {
   if (chars < 1 || chars > 140 || LINE.trim().length === 0) {
     throw new Error(`entry line is ${chars} characters, outside the 1-140 gate`);
   }
-  const outDir = "/output";
+  // The grader runs this as user 65534 on a read-only filesystem with the
+  // repository at /bot and an empty writable /output: write ONLY there.
+  // Never touch /bot (or the working directory) — it is read-only and any
+  // mkdir/write under it exits 1.
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
   mkdirSync(outDir, { recursive: true });
-  const outPath = join(outDir, "entry.txt");
-  writeFileSync(outPath, LINE + "\n", "utf8");
-  // Keep the working directory tidy for local runs too.
-  const here = dirname(fileURLToPath(import.meta.url));
-  mkdirSync(join(here, "output"), { recursive: true });
-  writeFileSync(join(here, "output", "entry.txt"), LINE + "\n", "utf8");
+  writeFileSync(join(outDir, "entry.txt"), LINE + "\n", "utf8");
 }
 
 main();
